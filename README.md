@@ -37,3 +37,7 @@ After changing `src/lib/server/schema.ts`, run `npm run db:generate`.
 - [ ] Mealie import
 - [x] AI: photo to recipe (OpenAI, Anthropic; keys under Household)
 - [x] Telegram bot for Shorts and Reels
+
+## Licence
+
+[MIT](LICENSE)

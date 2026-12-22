@@ -3,6 +3,7 @@
 	import { onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import Icon, { type IconName } from '#lib/components/Icon.svelte';
+	import Logo from '#lib/components/Logo.svelte';
 
 	let { data, children } = $props();
 
@@ -34,7 +35,7 @@
 		class="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-1/2 z-20 -translate-x-1/2 rounded-full border border-line bg-surface/85 p-1.5 shadow-soft backdrop-blur-xl [view-transition-name:nav] md:inset-x-0 md:top-0 md:bottom-auto md:translate-x-0 md:rounded-none md:border-x-0 md:border-t-0 md:bg-ink/85 md:p-0"
 	>
 		<div class="mx-auto flex max-w-5xl items-center gap-1.5 md:gap-2 md:px-6">
-			<a href="/" class="mr-auto hidden py-3 text-2xl font-semibold text-accent md:block">Cinnamon</a>
+			<a href="/" class="mr-auto hidden py-4 md:block"><Logo nameOnly class="h-5" /></a>
 			{#each links as link (link.href)}
 				{#snippet item(active: boolean)}
 					<a

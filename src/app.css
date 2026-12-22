@@ -1,0 +1,159 @@
+@import 'tailwindcss';
+
+@theme {
+	--font-sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+
+	/* light-dark(light mode, dark mode) */
+	--color-ink: light-dark(#f5f3f0, #100e0c);
+	--color-surface: light-dark(#ffffff, #1a1714);
+	--color-raised: light-dark(#e9e5df, #27221d);
+	--color-line: light-dark(rgb(50 35 20 / 0.1), rgb(255 240 225 / 0.08));
+	--color-cream: light-dark(#1e1a16, #f6efe6);
+	--color-muted: light-dark(#6b635a, #a2978a);
+	--color-accent: light-dark(#b0560f, #e0853f);
+	--color-sage: light-dark(#566b40, #66784f);
+
+	--shadow-soft:
+		0 1px 2px light-dark(rgb(60 40 20 / 0.08), rgb(0 0 0 / 0.3)),
+		0 12px 32px -12px light-dark(rgb(60 40 20 / 0.22), rgb(0 0 0 / 0.55));
+}
+
+@layer base {
+	html {
+		background: var(--color-ink);
+		color: var(--color-cream);
+		color-scheme: light dark;
+		-webkit-font-smoothing: antialiased;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	/* A choice made on the Household page overrides the phone's setting. */
+	html[data-theme='light'] {
+		color-scheme: light;
+	}
+
+	html[data-theme='dark'] {
+		color-scheme: dark;
+	}
+
+	select.field {
+		appearance: none;
+		padding-right: 2.75rem;
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23948a7e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+		background-repeat: no-repeat;
+		background-position: right 1rem center;
+		background-size: 1.1rem;
+	}
+
+	h1,
+	h2,
+	h3 {
+		letter-spacing: -0.02em;
+		text-wrap: balance;
+	}
+}
+
+@utility field {
+	width: 100%;
+	min-width: 0;
+	border-radius: 1.5rem;
+	border: 1px solid var(--color-line);
+	/* Not the shorthand, which would erase the arrow on dropdowns. */
+	background-color: var(--color-surface);
+	padding: 0.75rem 1rem;
+	/* 16px stops iOS zooming in when a field is focused. */
+	font-size: 1rem;
+	&:focus {
+		outline: none;
+		border-color: var(--color-accent);
+	}
+}
+
+@utility btn {
+	display: inline-flex;
+	min-height: 2.875rem;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	border-radius: 999px;
+	padding: 0 1.25rem;
+	font-weight: 600;
+	cursor: pointer;
+	transition:
+		scale 0.15s,
+		background-color 0.15s,
+		filter 0.15s;
+	&:active {
+		scale: 0.97;
+	}
+	&:hover {
+		filter: brightness(1.1);
+	}
+	&:disabled {
+		opacity: 0.4;
+	}
+}
+
+@utility btn-primary {
+	background: var(--color-accent);
+	color: var(--color-ink);
+	box-shadow: var(--shadow-soft);
+}
+
+@utility btn-quiet {
+	background: var(--color-raised);
+}
+
+@utility btn-icon {
+	width: 2.875rem;
+	padding: 0;
+	flex-shrink: 0;
+}
+
+@utility panel {
+	border-radius: var(--radius-3xl);
+	border: 1px solid var(--color-line);
+	background: var(--color-surface);
+}
+
+@utility eyebrow {
+	font-family: var(--font-sans);
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--color-muted);
+}
+
+@utility chip {
+	flex-shrink: 0;
+	cursor: pointer;
+	border-radius: 999px;
+	border: 1px solid var(--color-line);
+	background: var(--color-surface);
+	padding: 0.5rem 1rem;
+	font-size: 0.875rem;
+}
+
+@utility press {
+	transition: scale 0.15s;
+	&:active {
+		scale: 0.97;
+	}
+}
+
+@keyframes fade-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation: none !important;
+		transition: none !important;
+	}
+}

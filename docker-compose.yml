@@ -1,0 +1,11 @@
+services:
+  cinnamon:
+    image: ghcr.io/thatguy-za/cinnamon:latest
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    environment:
+      # Must match the address you type into the browser, or forms are rejected.
+      ORIGIN: http://localhost:3000
+    volumes:
+      - ./data:/data

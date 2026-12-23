@@ -3,7 +3,7 @@ export function fade(img: HTMLImageElement) {
 	if (img.complete) return;
 	img.style.opacity = '0';
 	const show = () => {
-		img.style.transition = 'opacity 0.4s';
+		img.style.transition = 'opacity 0.4s, scale 0.3s';
 		img.style.opacity = '1';
 	};
 	img.addEventListener('load', show, { once: true });

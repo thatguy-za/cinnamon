@@ -133,6 +133,12 @@
 	background: var(--color-surface);
 	padding: 0.5rem 1rem;
 	font-size: 0.875rem;
+	@media (hover: hover) {
+		/* Not a chosen chip, which has its own border. */
+		&:hover:not(.bg-cream, :has(:checked)) {
+			border-color: var(--color-muted);
+		}
+	}
 }
 
 @utility press {

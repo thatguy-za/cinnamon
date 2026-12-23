@@ -19,7 +19,7 @@
 	});
 </script>
 
-<div class="mx-auto max-w-4xl p-5 pt-[calc(1.5rem+env(safe-area-inset-top))] md:p-8">
+<div class="mx-auto max-w-4xl p-5 pt-[calc(1rem+env(safe-area-inset-top))] md:p-8 md:pt-6">
 	<div class="flex items-center gap-3">
 		<span class="flex size-11 items-center justify-center rounded-full bg-sage text-lg font-semibold text-white" aria-hidden="true">{data.user?.name.charAt(0).toUpperCase()}</span>
 		<div class="leading-tight">
@@ -28,17 +28,17 @@
 		</div>
 	</div>
 
-	<h1 class="mt-6 text-4xl leading-tight font-semibold">
+	<h1 class="mt-4 text-4xl leading-tight font-semibold">
 		<span class="text-muted">What shall we</span><br />cook today?
 	</h1>
 
-	<form action="/search" class="relative mt-6">
+	<form action="/search" class="relative mt-4">
 		<Icon name="search" class="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted" />
 		<input class="field pl-12" type="search" name="q" placeholder="Search recipes or ingredients" aria-label="Search recipes" />
 	</form>
 
 	<nav class="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 py-1 [scrollbar-width:none] md:-mx-8 md:px-8" aria-label="Recipe books">
-		<a href="/search" class="chip press flex shrink-0 items-center border-cream bg-cream font-semibold text-ink">All</a>
+		<a href="/search" class="chip press flex shrink-0 items-center">All</a>
 		{#each pills as book (book.id)}
 			<a href="/search?category={book.id}" class="chip press flex shrink-0 items-center whitespace-nowrap">{book.name}</a>
 		{/each}
@@ -49,7 +49,7 @@
 		<h2 class="eyebrow mt-8 mb-3">Recently added</h2>
 		<ul class="-mx-5 flex gap-3 overflow-x-auto px-5 pb-2 [scrollbar-width:none] md:-mx-8 md:px-8">
 			{#each data.recent as recipe (recipe.id)}
-				<li class="w-36 shrink-0 md:w-44"><RecipeCard {recipe} /></li>
+				<li class="w-36 shrink-0 md:w-[12.4375rem]"><RecipeCard {recipe} /></li>
 			{/each}
 		</ul>
 	{/if}

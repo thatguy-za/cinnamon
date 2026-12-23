@@ -2,6 +2,7 @@
 	import '../app.css';
 	import { onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
+	import { version } from '../../package.json';
 	import Icon, { type IconName } from '#lib/components/Icon.svelte';
 	import Logo from '#lib/components/Logo.svelte';
 
@@ -55,4 +56,9 @@
 	</nav>
 {/if}
 
-<main class="pb-32 md:pt-16 md:pb-16">{@render children()}</main>
+<main class="pb-32 md:pt-16 md:pb-16">
+	{@render children()}
+	{#if data.user}
+		<footer class="mt-6 text-center text-xs text-muted">Cinnamon {version}</footer>
+	{/if}
+</main>

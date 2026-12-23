@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Logo from '#lib/components/Logo.svelte';
+	import { version } from '../../../package.json';
 
 	let { form } = $props();
 </script>
@@ -13,4 +14,5 @@
 		<label class="block text-sm font-medium">Password<input class="field mt-1.5 font-normal" type="password" name="password" required autocomplete="current-password" /></label>
 		<button class="btn btn-primary w-full">Log in</button>
 	</div>
+	<p class="mt-6 text-center text-xs text-muted">Version {version}</p>
 </form>

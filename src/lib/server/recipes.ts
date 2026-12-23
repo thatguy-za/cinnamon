@@ -128,7 +128,12 @@ const minutes = (value: FormDataEntryValue | null) => {
 };
 
 /** Creates a recipe, or updates `id`. Returns the recipe id, or a form failure. */
-export async function saveRecipe(form: FormData, userId: number, id?: number) {
+export async function saveRecipe(
+	form: FormData,
+	userId: number,
+	id?: number,
+	viaTelegram = false
+) {
 	const text = (name: string) => String(form.get(name) ?? '').trim();
 	const values = {
 		title: text('title'),
@@ -178,7 +183,7 @@ export async function saveRecipe(form: FormData, userId: number, id?: number) {
 					.get()
 			: tx
 					.insert(recipes)
-					.values({ ...values, image, createdBy: userId })
+					.values({ ...values, image, createdBy: userId, viaTelegram })
 					.returning()
 					.get();
 		tx.delete(recipeCategories).where(eq(recipeCategories.recipeId, row.id)).run();

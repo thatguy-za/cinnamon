@@ -44,6 +44,7 @@ export const recipes = sqliteTable('recipes', {
 	notes: text('notes').notNull().default(''),
 	tags: text('tags', { mode: 'json' }).$type<string[]>().notNull(),
 	createdBy: integer('created_by').references(() => users.id, { onDelete: 'set null' }),
+	viaTelegram: integer('via_telegram', { mode: 'boolean' }).notNull().default(false),
 	createdAt: createdAt()
 });
 

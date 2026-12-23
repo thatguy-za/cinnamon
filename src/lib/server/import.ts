@@ -3,7 +3,7 @@ import { allCategories, saveRecipe } from './recipes.ts';
 import { readVideo } from './video.ts';
 
 /** Reads a video link and saves it as a recipe. */
-export async function importVideo(url: string, userId: number) {
+export async function importVideo(url: string, userId: number, viaTelegram = false) {
 	const video = await readVideo(url);
 	const categories = allCategories();
 	const draft = await recipeFromVideo(video.frames, video, categories.map((c) => c.name));
@@ -22,10 +22,10 @@ export async function importVideo(url: string, userId: number) {
 	for (const c of categories) if (books.has(c.name.toLowerCase())) form.append('category', String(c.id));
 	if (photo) form.set('image', new File([new Uint8Array(photo)], 'photo'));
 
-	let result = await saveRecipe(form, userId);
+	let result = await saveRecipe(form, userId, undefined, viaTelegram);
 	if (result.failure && form.has('image')) {
 		form.delete('image');
-		result = await saveRecipe(form, userId);
+		result = await saveRecipe(form, userId, undefined, viaTelegram);
 	}
 	if (result.failure) throw new AiError('The recipe came back incomplete and was not saved.');
 	return { id: result.id, title: draft.title };

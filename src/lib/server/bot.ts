@@ -77,7 +77,7 @@ function create(token: string) {
 		state.queue = state.queue.then(async () => {
 			let answer: string;
 			try {
-				const { id, title } = await importVideo(url, user.id);
+				const { id, title } = await importVideo(url, user.id, true);
 				const base = process.env.ORIGIN;
 				answer = `Saved “${title}”.${base ? `\n${base}/recipes/${id}` : ''}`;
 			} catch (error) {

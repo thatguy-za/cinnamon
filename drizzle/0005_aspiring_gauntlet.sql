@@ -1,0 +1,1 @@
+ALTER TABLE `recipes` ADD `via_telegram` integer DEFAULT false NOT NULL;

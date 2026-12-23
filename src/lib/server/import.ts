@@ -1,12 +1,25 @@
 import { AiError, recipeFromVideo } from './ai.ts';
+import { log, reason } from './log.ts';
 import { allCategories, saveRecipe } from './recipes.ts';
 import { readVideo } from './video.ts';
 
 /** Reads a video link and saves it as a recipe. */
 export async function importVideo(url: string, userId: number, viaTelegram = false) {
-	const video = await readVideo(url);
+	log('video', `Import started${viaTelegram ? ' from Telegram' : ''}`, { userId, detail: url });
+	try {
+		const saved = await readAndSave(url, userId, viaTelegram);
+		log('video', `Saved “${saved.title}”`, { userId, detail: url });
+		return saved;
+	} catch (error) {
+		log('video', `Import failed: ${reason(error)}`, { userId, level: 'error', detail: url });
+		throw error;
+	}
+}
+
+async function readAndSave(url: string, userId: number, viaTelegram: boolean) {
+	const video = await readVideo(url, userId);
 	const categories = allCategories();
-	const draft = await recipeFromVideo(video.frames, video, categories.map((c) => c.name));
+	const draft = await recipeFromVideo(video.frames, video, categories.map((c) => c.name), userId);
 	// The thumbnail often has a title written across it, so it is only the fallback.
 	const photo = video.frames[draft.coverPicture - 1] ?? video.thumbnail ?? video.frames.at(-1);
 

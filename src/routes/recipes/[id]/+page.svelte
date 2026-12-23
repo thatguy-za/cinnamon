@@ -199,8 +199,10 @@
 		{/if}
 		{#if recipe.author}<p class="mt-6 text-sm text-muted">Added by {recipe.author}{recipe.viaTelegram ? ' via Telegram' : ''}</p>{/if}
 
-		<form method="POST" action="?/delete" class="mt-6" onsubmit={(e) => confirm('Delete this recipe?') || e.preventDefault()}>
-			<button class="btn w-full border border-line text-red-500">Delete recipe</button>
-		</form>
+		{#if data.user?.role === 'admin'}
+			<form method="POST" action="?/delete" class="mt-6" onsubmit={(e) => confirm('Delete this recipe?') || e.preventDefault()}>
+				<button class="btn w-full border border-line text-red-500">Delete recipe</button>
+			</form>
+		{/if}
 	</div>
 </article>

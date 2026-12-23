@@ -36,7 +36,7 @@ export const actions: Actions = {
 		redirect(303, `/recipes/${id}/edit?imported`);
 	},
 
-	scan: async ({ request }) => {
+	scan: async ({ request, locals }) => {
 		const files = (await request.formData())
 			.getAll('photos')
 			.filter((f): f is File => f instanceof File && f.size > 0);
@@ -49,7 +49,8 @@ export const actions: Actions = {
 			const photos = await Promise.all(files.map(async (f) => Buffer.from(await f.arrayBuffer())));
 			const { books, found: _, coverPicture: __, ...draft } = await recipeFromPhotos(
 				photos,
-				categories.map((c) => c.name)
+				categories.map((c) => c.name),
+				locals.user!.id
 			);
 			const chosen = new Set(books.map((b) => b.toLowerCase()));
 			return {

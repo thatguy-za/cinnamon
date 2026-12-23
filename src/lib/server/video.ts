@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { AiError, transcribe } from './ai.ts';
 import { dataDir } from './db.ts';
+import { log } from './log.ts';
 
 const run = promisify(execFile);
 const HOSTS = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'instagram.com', 'www.instagram.com'];
@@ -19,7 +20,7 @@ export function videoUrl(text: string) {
 	}
 }
 
-async function download(url: string, dir: string) {
+async function download(url: string, dir: string, userId: number) {
 	const args = [
 		'--ignore-config', '--no-update', '--no-playlist', '--js-runtimes', 'node',
 		'--match-filters', `duration<=?${MAX_SECONDS} & !is_live`,
@@ -41,6 +42,11 @@ async function download(url: string, dir: string) {
 		const { code, stderr } = error as { code?: string; stderr?: string };
 		if (code === 'ENOENT') throw new AiError('yt-dlp is not installed on the server.');
 		console.error('yt-dlp failed:', stderr?.slice(-600));
+		log('video', 'yt-dlp could not download the video', {
+			userId,
+			level: 'error',
+			detail: { url, output: stderr?.slice(-3000) }
+		});
 		throw new AiError(
 			/log ?in|cookies|rate.limit|private/i.test(stderr ?? '')
 				? 'That site wants a login for this video. The README explains how to add cookies.'
@@ -50,10 +56,11 @@ async function download(url: string, dir: string) {
 }
 
 /** Downloads a video and pulls out what a recipe can be read from. */
-export async function readVideo(url: string) {
+export async function readVideo(url: string, userId: number) {
 	const dir = await mkdtemp(join(tmpdir(), 'cinnamon-'));
 	try {
-		await download(url, dir);
+		await download(url, dir, userId);
+		log('video', 'Video downloaded', { userId, detail: url });
 		const files = await readdir(dir);
 		const video = files.find((f) => /^video\.(mp4|webm|mkv|mov)$/.test(f));
 		if (!video) throw new AiError('Only videos up to 10 minutes long can be read.');
@@ -76,7 +83,7 @@ export async function readVideo(url: string) {
 		const audio = join(dir, 'audio.mp3');
 		// A silent video has no audio stream, which is fine.
 		if (await ffmpeg([], '-vn', '-ac', '1', '-ar', '16000', '-b:a', '48k', audio).then(() => true, () => false))
-			transcript = await transcribe(audio);
+			transcript = await transcribe(audio, userId);
 
 		const thumbnail = files.find((f) => /^video\.(jpg|jpeg|png|webp)$/.test(f));
 		return {

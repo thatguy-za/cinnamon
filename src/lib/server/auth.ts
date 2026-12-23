@@ -1,4 +1,4 @@
-import type { Cookies } from '@sveltejs/kit';
+import { error, type Cookies } from '@sveltejs/kit';
 import { count, eq, lt } from 'drizzle-orm';
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
@@ -62,6 +62,10 @@ export function sessionUser(token: string | undefined) {
 	if (!row || row.expiresAt < new Date()) return null;
 	const { expiresAt: _, ...user } = row;
 	return user;
+}
+
+export function requireAdmin(locals: App.Locals) {
+	if (locals.user?.role !== 'admin') error(403, 'Only a household admin can do that.');
 }
 
 /** Validates the new-account fields shared by setup and household settings. */

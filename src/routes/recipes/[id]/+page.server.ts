@@ -1,4 +1,6 @@
 import { redirect } from '@sveltejs/kit';
+import { requireAdmin } from '#lib/server/auth.ts';
+import { log } from '#lib/server/log.ts';
 import { logCook, recipeCooks, removeCook } from '#lib/server/cooks.ts';
 import { getRecipe, removeRecipe } from '#lib/server/recipes.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -17,8 +19,11 @@ export const actions: Actions = {
 		removeCook(id, getRecipe(params.id).id, locals.user!);
 	},
 
-	delete: async ({ params }) => {
+	delete: async ({ params, locals }) => {
+		requireAdmin(locals);
+		const { title } = getRecipe(params.id);
 		await removeRecipe(params.id);
+		log('account', `Deleted the recipe “${title}”`, { userId: locals.user!.id });
 		redirect(303, '/');
 	}
 };

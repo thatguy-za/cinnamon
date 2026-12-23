@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import OpenAI from 'openai';
 import sharp from 'sharp';
 import { createReadStream } from 'node:fs';
+import { log, reason } from './log.ts';
 import { aiConfig, openaiKey } from './settings.ts';
 
 /** A problem worth showing to the person, in plain words. */
@@ -70,7 +71,10 @@ ${choose(books)}
 const CUT_OFF = 'The recipe was too long to read in one go.';
 const REFUSED = 'The AI declined to read this.';
 
-async function askAnthropic(apiKey: string, model: string, images: string[], ask: string) {
+/** What came back, kept for the log even when the reply turns out to be unusable. */
+type Meta = { model: string; reply: string; inputTokens?: number; outputTokens?: number };
+
+async function askAnthropic(apiKey: string, model: string, images: string[], ask: string, meta: Meta) {
 	// authToken: null stops the SDK picking up credentials from the server's environment.
 	const client = new Anthropic({ apiKey, authToken: null, timeout: 120_000, maxRetries: 1 });
 	const current = /^claude-(opus|sonnet|fable)-5/.test(model);
@@ -96,13 +100,17 @@ async function askAnthropic(apiKey: string, model: string, images: string[], ask
 			}
 		]
 	});
+	meta.model = response.model;
+	meta.reply = response.content.findLast((b) => b.type === 'text')?.text ?? '';
+	meta.inputTokens = response.usage.input_tokens;
+	meta.outputTokens = response.usage.output_tokens;
 	if (response.stop_reason === 'refusal') throw new AiError(REFUSED);
 	if (response.stop_reason === 'max_tokens') throw new AiError(CUT_OFF);
 	if (response.stop_reason !== 'end_turn') throw new AiError('The AI did not finish. Try again.');
-	return response.content.findLast((b) => b.type === 'text')?.text ?? '';
+	return meta.reply;
 }
 
-async function askOpenAI(apiKey: string, model: string, images: string[], ask: string) {
+async function askOpenAI(apiKey: string, model: string, images: string[], ask: string, meta: Meta) {
 	const client = new OpenAI({ apiKey, timeout: 120_000, maxRetries: 1 });
 	const response = await client.responses.create({
 		model,
@@ -123,6 +131,10 @@ async function askOpenAI(apiKey: string, model: string, images: string[], ask: s
 			}
 		]
 	});
+	meta.model = response.model;
+	meta.reply = response.output_text;
+	meta.inputTokens = response.usage?.input_tokens;
+	meta.outputTokens = response.usage?.output_tokens;
 	if (response.status === 'incomplete') throw new AiError(CUT_OFF);
 	const refused = response.output.some(
 		(item) => item.type === 'message' && item.content.some((c) => c.type === 'refusal')
@@ -144,7 +156,13 @@ function explain(error: unknown): AiError {
 	return new AiError('Could not reach the AI provider. Try again.');
 }
 
-async function draftFrom(photos: Buffer[], text: string, nothing: string, size = 2000): Promise<Draft> {
+async function draftFrom(
+	userId: number,
+	photos: Buffer[],
+	text: string,
+	nothing: string,
+	size = 2000
+): Promise<Draft> {
 	const { provider, apiKey, model } = aiConfig();
 	if (!apiKey) throw new AiError('Add an AI API key in Household settings first.');
 
@@ -165,38 +183,69 @@ async function draftFrom(photos: Buffer[], text: string, nothing: string, size =
 		throw new AiError('That photo could not be read. Try a JPEG or PNG.');
 	}
 
+	const meta: Meta = { model, reply: '' };
+	const started = Date.now();
+	const record = (outcome: string, error?: unknown) =>
+		log('ai', `${provider} ${meta.model}: ${outcome}`, {
+			userId,
+			level: error ? 'error' : 'info',
+			detail: {
+				seconds: (Date.now() - started) / 1000,
+				pictures: images.length,
+				inputTokens: meta.inputTokens,
+				outputTokens: meta.outputTokens,
+				error: error ? reason(error) : undefined,
+				prompt: text,
+				reply: meta.reply
+			}
+		});
+
 	try {
 		const ask = provider === 'openai' ? askOpenAI : askAnthropic;
-		const draft = JSON.parse(await ask(apiKey, model, images, text)) as Draft;
+		const draft = JSON.parse(await ask(apiKey, model, images, text, meta)) as Draft;
 		if (!draft.found) throw new AiError(nothing);
+		record(`read “${draft.title}”`);
 		return draft;
 	} catch (error) {
-		if (error instanceof SyntaxError) throw new AiError('The AI reply was unreadable. Try again.');
-		throw explain(error);
+		const problem =
+			error instanceof SyntaxError
+				? new AiError('The AI reply was unreadable. Try again.')
+				: explain(error);
+		record(problem.message, error);
+		throw problem;
 	}
 }
 
-export const recipeFromPhotos = (photos: Buffer[], books: string[]) =>
-	draftFrom(photos, prompt(books), 'No recipe or dish was found in those photos.');
+export const recipeFromPhotos = (photos: Buffer[], books: string[], userId: number) =>
+	draftFrom(userId, photos, prompt(books), 'No recipe or dish was found in those photos.');
 
 export type Video = { title: string; caption: string; transcript: string };
 
-export const recipeFromVideo = (frames: Buffer[], video: Video, books: string[]) =>
-	draftFrom(frames, videoPrompt(video, books), 'No recipe was found in that video.', 768);
+export const recipeFromVideo = (frames: Buffer[], video: Video, books: string[], userId: number) =>
+	draftFrom(userId, frames, videoPrompt(video, books), 'No recipe was found in that video.', 768);
 
 /** Empty without an OpenAI key or if it fails: the recipe is then read from caption and frames. */
-export async function transcribe(audio: string) {
+export async function transcribe(audio: string, userId: number) {
 	const apiKey = openaiKey();
-	if (!apiKey) return '';
+	if (!apiKey) {
+		log('ai', 'Speech not transcribed: there is no OpenAI key', { userId });
+		return '';
+	}
+	const started = Date.now();
 	try {
 		const client = new OpenAI({ apiKey, timeout: 120_000, maxRetries: 1 });
 		const result = await client.audio.transcriptions.create({
 			file: createReadStream(audio),
 			model: 'gpt-transcribe'
 		});
+		log('ai', 'openai gpt-transcribe: transcribed the speech', {
+			userId,
+			detail: { seconds: (Date.now() - started) / 1000, reply: result.text }
+		});
 		return result.text;
 	} catch (error) {
-		console.error('Transcription failed:', error instanceof Error ? error.message : error);
+		console.error('Transcription failed:', reason(error));
+		log('ai', 'openai gpt-transcribe: transcription failed', { userId, level: 'error', detail: reason(error) });
 		return '';
 	}
 }

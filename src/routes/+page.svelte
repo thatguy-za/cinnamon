@@ -42,7 +42,9 @@
 		{#each pills as book (book.id)}
 			<a href="/search?category={book.id}" class="chip press flex shrink-0 items-center whitespace-nowrap">{book.name}</a>
 		{/each}
-		<a href="/settings#books" class="chip press flex shrink-0 items-center gap-1 border-dashed whitespace-nowrap text-muted"><Icon name="plus" class="size-4" />New book</a>
+		{#if data.user?.role === 'admin'}
+			<a href="/settings#books" class="chip press flex shrink-0 items-center gap-1 border-dashed whitespace-nowrap text-muted"><Icon name="plus" class="size-4" />New book</a>
+		{/if}
 	</nav>
 
 	{#if data.recent.length}

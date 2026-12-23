@@ -30,9 +30,14 @@
 					<span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-sage font-semibold text-white" aria-hidden="true">{m.name.charAt(0).toUpperCase()}</span>
 					<div class="min-w-0 flex-1 leading-tight">
 						<p class="truncate font-medium">{m.name}</p>
-						<p class="truncate text-sm text-muted">@{m.username}{m.role === 'admin' ? ' · admin' : ''}</p>
+						<p class="text-sm break-words text-muted">@{m.username} · {m.role === 'admin' ? 'admin' : 'user'}</p>
 					</div>
 					{#if admin && m.id !== data.user?.id}
+						<form method="POST" action="?/setRole" use:enhance>
+							<input type="hidden" name="id" value={m.id} />
+							<input type="hidden" name="role" value={m.role === 'admin' ? 'member' : 'admin'} />
+							<button class="btn btn-quiet text-sm">{m.role === 'admin' ? 'Make user' : 'Make admin'}</button>
+						</form>
 						<form method="POST" action="?/removeMember" onsubmit={sure(`Remove ${m.name}? Their cook log and ratings are deleted too.`)}>
 							<input type="hidden" name="id" value={m.id} />
 							<button class="btn btn-icon text-muted" aria-label="Remove {m.name}"><Icon name="close" class="size-4" /></button>
@@ -72,24 +77,26 @@
 		<TelegramSettings telegram={data.telegram} {admin} code={form && 'linkCode' in form ? String(form.linkCode) : ''} />
 	</section>
 
-	<section id="books">
-		<h2 class="eyebrow mb-3 px-1">Recipe books</h2>
-		<div class="panel divide-y divide-line px-4">
-			{#each data.categories as c (c.id)}
-				<form method="POST" action="?/removeCategory" class="flex items-center gap-3 py-1" use:enhance={({ cancel }) => { if (!confirm(`Remove the book ${c.name}? Its recipes are kept.`)) cancel(); }}>
-					<input type="hidden" name="id" value={c.id} />
-					<Icon name="books" class="size-5 text-accent" />
-					<span class="min-w-0 flex-1 truncate">{c.name}</span>
-					<button class="btn btn-icon text-muted" aria-label="Remove {c.name}"><Icon name="close" class="size-4" /></button>
+	{#if admin}
+		<section id="books">
+			<h2 class="eyebrow mb-3 px-1">Recipe books</h2>
+			<div class="panel divide-y divide-line px-4">
+				{#each data.categories as c (c.id)}
+					<form method="POST" action="?/removeCategory" class="flex items-center gap-3 py-1" use:enhance={({ cancel }) => { if (!confirm(`Remove the book ${c.name}? Its recipes are kept.`)) cancel(); }}>
+						<input type="hidden" name="id" value={c.id} />
+						<Icon name="books" class="size-5 text-accent" />
+						<span class="min-w-0 flex-1 truncate">{c.name}</span>
+						<button class="btn btn-icon text-muted" aria-label="Remove {c.name}"><Icon name="close" class="size-4" /></button>
+					</form>
+				{/each}
+				<form method="POST" action="?/addCategory" use:enhance class="flex items-center gap-3 py-2">
+					<Icon name="plus" class="size-5 text-accent" />
+					<input class="min-w-0 flex-1 bg-transparent py-2 placeholder:text-muted focus:outline-none" name="name" required placeholder="New recipe book" aria-label="New recipe book" />
+					<button class="btn btn-quiet text-sm">Add</button>
 				</form>
-			{/each}
-			<form method="POST" action="?/addCategory" use:enhance class="flex items-center gap-3 py-2">
-				<Icon name="plus" class="size-5 text-accent" />
-				<input class="min-w-0 flex-1 bg-transparent py-2 placeholder:text-muted focus:outline-none" name="name" required placeholder="New recipe book" aria-label="New recipe book" />
-				<button class="btn btn-quiet text-sm">Add</button>
-			</form>
-		</div>
-	</section>
+			</div>
+		</section>
+	{/if}
 
 	<section>
 		<h2 class="eyebrow mb-3 px-1">Password</h2>
@@ -109,6 +116,12 @@
 			<button class="btn btn-quiet w-full">Change password</button>
 		</form>
 	</section>
+
+	{#if admin}
+		<a href="/settings/logs" class="panel press flex items-center justify-between p-4 font-medium">
+			Logs <Icon name="next" class="size-4 text-muted" />
+		</a>
+	{/if}
 
 	<form method="POST" action="/logout">
 		<button class="btn w-full border border-line text-red-500">Log out</button>

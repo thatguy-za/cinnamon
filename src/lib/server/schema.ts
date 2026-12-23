@@ -84,3 +84,22 @@ export const settings = sqliteTable('settings', {
 	key: text('key').primaryKey(),
 	value: text('value').notNull()
 });
+
+export const LOG_KINDS = ['telegram', 'ai', 'video', 'account', 'error'] as const;
+export type LogKind = (typeof LOG_KINDS)[number];
+
+export const events = sqliteTable(
+	'events',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		at: integer('at', { mode: 'timestamp' })
+			.notNull()
+			.$defaultFn(() => new Date()),
+		kind: text('kind', { enum: LOG_KINDS }).notNull(),
+		level: text('level', { enum: ['info', 'error'] }).notNull(),
+		message: text('message').notNull(),
+		detail: text('detail').notNull(),
+		userId: integer('user_id').references(() => users.id, { onDelete: 'set null' })
+	},
+	(t) => [index('events_at_idx').on(t.at)]
+);

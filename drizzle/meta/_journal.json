@@ -43,6 +43,13 @@
       "when": 1798016660918,
       "tag": "0005_aspiring_gauntlet",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798020628136,
+      "tag": "0006_jazzy_ogun",
+      "breakpoints": true
     }
   ]
 }

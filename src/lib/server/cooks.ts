@@ -60,6 +60,19 @@ export const history = () =>
 		.orderBy(...newestFirst)
 		.all();
 
+/** One entry per recipe, most recently cooked first. */
+export function cookedRecipes() {
+	const rated = ratings();
+	const grouped = new Map<number, ReturnType<typeof history>>();
+	for (const cook of history()) grouped.set(cook.recipeId, [...(grouped.get(cook.recipeId) ?? []), cook]);
+	return [...grouped.values()].map((cooks) => ({
+		...cooks[0],
+		times: cooks.length,
+		average: rated.get(cooks[0].recipeId) ?? null,
+		note: cooks.find((c) => c.note)?.note ?? ''
+	}));
+}
+
 export function logCook(form: FormData, recipeId: number, userId: number) {
 	const cookedOn = String(form.get('cookedOn') ?? '');
 	const rating = Number(form.get('rating')) || null;

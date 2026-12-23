@@ -45,8 +45,23 @@ export function books() {
 	];
 }
 
+/** The newest recipes, for the home screen. */
+export function recentRecipes(limit = 8) {
+	const rated = ratings();
+	return db()
+		.select(card)
+		.from(recipes)
+		.orderBy(desc(recipes.createdAt), desc(recipes.id))
+		.limit(limit)
+		.all()
+		.map((r) => ({ ...r, rating: rated.get(r.id) ?? null }));
+}
+
+export const SORTS = ['az', 'newest', 'rated', 'quickest'] as const;
+export type Sort = (typeof SORTS)[number];
+
 /** Recipes in a book (0 for all), narrowed by search words and a tag. */
-export function searchRecipes(query: string, categoryId: number, tag: string) {
+export function searchRecipes(query: string, categoryId: number, tag: string, sort: Sort = 'az') {
 	// Quote each word so that user input is never read as FTS syntax.
 	const match = query
 		.split(/\s+/)
@@ -62,7 +77,7 @@ export function searchRecipes(query: string, categoryId: number, tag: string) {
 				: undefined;
 	const rated = ratings();
 	const rows = db()
-		.select({ ...card, tags: recipes.tags })
+		.select({ ...card, tags: recipes.tags, createdAt: recipes.createdAt })
 		.from(recipes)
 		.where(
 			and(
@@ -77,6 +92,12 @@ export function searchRecipes(query: string, categoryId: number, tag: string) {
 		.map((r) => ({ ...r, rating: rated.get(r.id) ?? null }));
 
 	const tags = [...new Set(rows.flatMap((r) => r.tags))].sort((a, b) => a.localeCompare(b));
+	// Rows arrive by title, and sorting is stable, so that stays the tie-break.
+	const minutes = (r: (typeof rows)[number]) => (r.prepMinutes ?? 0) + (r.cookMinutes ?? 0) || Infinity;
+	if (sort === 'newest') rows.sort((a, b) => Number(b.createdAt) - Number(a.createdAt) || b.id - a.id);
+	if (sort === 'rated') rows.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+	if (sort === 'quickest') rows.sort((a, b) => minutes(a) - minutes(b) || 0);
+
 	return { tags, results: tag ? rows.filter((r) => r.tags.includes(tag)) : rows };
 }
 

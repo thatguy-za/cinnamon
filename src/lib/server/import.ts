@@ -1,0 +1,32 @@
+import { AiError, recipeFromVideo } from './ai.ts';
+import { allCategories, saveRecipe } from './recipes.ts';
+import { readVideo } from './video.ts';
+
+/** Reads a video link and saves it as a recipe. */
+export async function importVideo(url: string, userId: number) {
+	const video = await readVideo(url);
+	const categories = allCategories();
+	const draft = await recipeFromVideo(video.frames, video, categories.map((c) => c.name));
+	// The thumbnail often has a title written across it, so it is only the fallback.
+	const photo = video.frames[draft.coverPicture - 1] ?? video.thumbnail ?? video.frames.at(-1);
+
+	const form = new FormData();
+	for (const key of ['title', 'description', 'servings', 'notes'] as const) form.set(key, draft[key]);
+	form.set('prepMinutes', String(draft.prepMinutes || ''));
+	form.set('cookMinutes', String(draft.cookMinutes || ''));
+	form.set('sourceUrl', video.url);
+	form.set('tags', draft.tags.join(','));
+	for (const line of draft.ingredients) form.append('ingredients', line);
+	for (const line of draft.steps) form.append('steps', line);
+	const books = new Set(draft.books.map((b) => b.toLowerCase()));
+	for (const c of categories) if (books.has(c.name.toLowerCase())) form.append('category', String(c.id));
+	if (photo) form.set('image', new File([new Uint8Array(photo)], 'photo'));
+
+	let result = await saveRecipe(form, userId);
+	if (result.failure && form.has('image')) {
+		form.delete('image');
+		result = await saveRecipe(form, userId);
+	}
+	if (result.failure) throw new AiError('The recipe came back incomplete and was not saved.');
+	return { id: result.id, title: draft.title };
+}

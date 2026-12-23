@@ -10,8 +10,8 @@
 	--color-line: light-dark(rgb(50 35 20 / 0.1), rgb(255 240 225 / 0.08));
 	--color-cream: light-dark(#1e1a16, #f6efe6);
 	--color-muted: light-dark(#6b635a, #a2978a);
-	--color-accent: light-dark(#b0560f, #e0853f);
-	--color-sage: light-dark(#566b40, #66784f);
+	--color-accent: light-dark(#b84c08, #f07c2b);
+	--color-sage: light-dark(#4a5d1e, #566b24);
 
 	--shadow-soft:
 		0 1px 2px light-dark(rgb(60 40 20 / 0.08), rgb(0 0 0 / 0.3)),

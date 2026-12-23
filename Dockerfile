@@ -22,8 +22,9 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/build ./build
 COPY --from=build /app/drizzle ./drizzle
 RUN mkdir /data && chown node:node /data
-USER node
+COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/cinnamon-entrypoint
 VOLUME /data
 EXPOSE 3000
 HEALTHCHECK CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/login',{redirect:'manual'}).then(r=>process.exit(r.status<500?0:1),()=>process.exit(1))"
+ENTRYPOINT ["cinnamon-entrypoint"]
 CMD ["node", "build"]

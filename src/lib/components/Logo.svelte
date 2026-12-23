@@ -13,5 +13,5 @@
 		<circle cx="256" cy="256" r="256" fill="#3b4030" />
 		<path d={SWIRL} fill="#f0e0c6" />
 	{/if}
-	<path d={NAME} transform={nameOnly ? undefined : 'translate(626.4 386.0) scale(2.0)'} class="fill-[light-dark(#9c4427,#dcb08a)]" />
+	<path d={NAME} transform={nameOnly ? undefined : 'translate(626.4 386.0) scale(2.0)'} class="fill-accent" />
 </svg>

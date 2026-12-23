@@ -70,7 +70,7 @@
 	const float = 'btn btn-icon border border-line bg-ink/65 backdrop-blur-md';
 </script>
 
-<article class="mx-auto max-w-3xl">
+<article class="mx-auto max-w-3xl lg:max-w-5xl lg:px-6">
 	<div class="relative md:mt-6 md:overflow-hidden md:rounded-3xl {recipe.image ? 'h-[50svh] max-h-[30rem] min-h-80' : 'h-40 bg-linear-to-br from-raised to-surface'}" style:view-transition-name="recipe-{recipe.id}">
 		{#if recipe.image}
 			<img {@attach fade} src="/images/{recipe.image}.webp" alt={recipe.title} class="size-full object-cover" />
@@ -101,7 +101,7 @@
 		{/if}
 
 		{#if recipe.servings || times.length}
-			<div class="panel mt-5 flex divide-x divide-line overflow-hidden text-center">
+			<div class="panel mt-5 flex divide-x divide-line overflow-hidden text-center lg:max-w-xl">
 				{#if base}
 					<button type="button" class="flex-1 cursor-pointer px-2 py-3 hover:bg-raised" aria-expanded={scaling} onclick={() => (scaling = !scaling)}>
 						<span class="flex items-center justify-center gap-1 font-semibold text-accent">{servings}<Icon name="down" class="size-4" /></span>
@@ -122,7 +122,7 @@
 			</div>
 		{/if}
 		{#if scaling}
-			<div class="panel mt-2 flex items-center gap-3 p-2">
+			<div class="panel mt-2 flex items-center gap-3 p-2 lg:max-w-xl">
 				<button type="button" class="btn btn-quiet btn-icon" aria-label="Fewer servings" disabled={servings <= 1} onclick={() => servings--}><Icon name="minus" /></button>
 				<output class="flex-1 text-center font-semibold">{servings} servings</output>
 				{#if servings !== base}<button type="button" class="btn text-muted" onclick={() => (servings = base)}>Reset</button>{/if}
@@ -132,19 +132,19 @@
 
 
 		{#if recipe.ingredients.length || recipe.steps.length}
-			<div class="mt-4">
+			<div class="mt-4 lg:max-w-xl">
 				{#key recipe.id}
 					<CookMode title={recipe.title} {ingredients} steps={recipe.steps} {done} {toggle} finished={() => logger.open()} />
 				{/key}
 			</div>
 		{/if}
 
-		<button type="button" class="btn btn-quiet mt-3 w-full" onclick={() => logger.open()}><Icon name="check" />I cooked this</button>
+		<button type="button" class="btn btn-quiet mt-3 w-full lg:max-w-xl" onclick={() => logger.open()}><Icon name="check" />I cooked this</button>
 		{#key recipe.id}
 			<LogCook bind:this={logger} error={form?.error} />
 		{/key}
 
-		<div class="mt-10 space-y-10">
+		<div class="mt-10 space-y-10 lg:grid lg:grid-cols-[2fr_3fr] lg:items-start lg:gap-6 lg:space-y-0">
 			<section>
 				<h2 class="eyebrow mb-3 px-1">Ingredients</h2>
 				<ul class="panel divide-y divide-line px-4">

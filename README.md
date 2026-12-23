@@ -6,7 +6,8 @@ A lightweight, mobile-first, self-hosted recipe app for one household.
 
 Set `ORIGIN` in `docker-compose.yml`, then `docker compose up -d`.
 The first visit creates the admin account. Everything is stored in `./data`;
-back up that folder. The folder must be writable by user id 1000.
+back up that folder. The app runs as user id 1000 and takes ownership of the
+folder when it starts.
 
 Keeping the screen awake while cooking and installing to the home screen
 generally need HTTPS, for example through a reverse proxy.

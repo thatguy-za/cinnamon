@@ -6,7 +6,7 @@
 	let { data } = $props();
 
 	let months = $derived(
-		Object.entries(Object.groupBy(data.history, (c) => formatDate(c.cookedOn, { month: 'long', year: 'numeric' })))
+		Object.entries(Object.groupBy(data.cooked, (c) => formatDate(c.cookedOn, { month: 'long', year: 'numeric' })))
 	);
 </script>
 
@@ -16,7 +16,7 @@
 	{#each months as [month, entries] (month)}
 		<h2 class="eyebrow mt-8 mb-3">{month}</h2>
 		<ul class="space-y-3">
-			{#each entries as c (c.id)}
+			{#each entries as c (c.recipeId)}
 				<li>
 					<a href="/recipes/{c.recipeId}" class="panel press flex gap-3 p-2.5">
 						<div class="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-raised text-2xl text-accent/60">
@@ -28,8 +28,10 @@
 						</div>
 						<div class="min-w-0 flex-1 self-center">
 							<h3 class="truncate font-semibold">{c.title}</h3>
-							<p class="text-sm text-muted">{c.name} · {formatDate(c.cookedOn, { weekday: 'short', day: 'numeric' })}</p>
-							{#if c.rating}<Stars value={c.rating} />{/if}
+							<p class="text-sm text-muted">{c.times === 1 ? 'Cooked once' : `Cooked ${c.times} times`} · {c.times === 1 ? '' : 'last '}{formatDate(c.cookedOn, { weekday: 'short', day: 'numeric' })}</p>
+							{#if c.average}
+								<p class="flex items-center gap-1.5 text-sm"><Stars value={c.average} /><span class="font-semibold">{c.average.toFixed(1)}</span></p>
+							{/if}
 							{#if c.note}<p class="truncate text-sm text-cream/70">{c.note}</p>{/if}
 						</div>
 					</a>

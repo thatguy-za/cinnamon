@@ -1,7 +1,9 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { AiError, recipeFromPhotos } from '#lib/server/ai.ts';
+import { importVideo } from '#lib/server/import.ts';
 import { allCategories, saveRecipe } from '#lib/server/recipes.ts';
 import { aiConfig } from '#lib/server/settings.ts';
+import { videoUrl } from '#lib/server/video.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const MAX_PHOTOS = 4;
@@ -19,6 +21,21 @@ export const actions: Actions = {
 		redirect(303, `/recipes/${result.id}`);
 	},
 
+	link: async ({ request, locals }) => {
+		const url = videoUrl(String((await request.formData()).get('url') ?? '').trim());
+		if (!url) return fail(400, { linkError: 'Paste a YouTube or Instagram link starting with https://.' });
+		let id: number;
+		try {
+			({ id } = await importVideo(url, locals.user!.id));
+		} catch (error) {
+			if (!(error instanceof AiError)) console.error('Video import failed:', error);
+			return fail(400, {
+				linkError: error instanceof AiError ? error.message : 'Something went wrong with that video.'
+			});
+		}
+		redirect(303, `/recipes/${id}/edit?imported`);
+	},
+
 	scan: async ({ request }) => {
 		const files = (await request.formData())
 			.getAll('photos')
@@ -30,7 +47,7 @@ export const actions: Actions = {
 		const categories = allCategories();
 		try {
 			const photos = await Promise.all(files.map(async (f) => Buffer.from(await f.arrayBuffer())));
-			const { books, found: _, ...draft } = await recipeFromPhotos(
+			const { books, found: _, coverPicture: __, ...draft } = await recipeFromPhotos(
 				photos,
 				categories.map((c) => c.name)
 			);

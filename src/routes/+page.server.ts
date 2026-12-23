@@ -1,4 +1,4 @@
-import { books } from '#lib/server/recipes.ts';
+import { books, recentRecipes } from '#lib/server/recipes.ts';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = () => ({ books: books() });
+export const load: PageServerLoad = () => ({ books: books(), recent: recentRecipes() });

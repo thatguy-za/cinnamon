@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import RecipeForm from '#lib/components/RecipeForm.svelte';
 
 	let { data, form } = $props();
@@ -9,5 +10,8 @@
 		<h1 class="text-4xl font-semibold">Edit recipe</h1>
 		<a href="/recipes/{data.recipe.id}" class="btn btn-quiet">Cancel</a>
 	</div>
+	{#if page.url.searchParams.has('imported')}
+		<p role="status" class="panel mb-4 p-4 text-sm">Saved from the video. Check the details and change anything that's off.</p>
+	{/if}
 	<RecipeForm recipe={data.recipe} categories={data.categories} error={form?.error} submit="Save changes" />
 </div>

@@ -24,7 +24,8 @@ async function download(url: string, dir: string) {
 		'--ignore-config', '--no-update', '--no-playlist', '--js-runtimes', 'node',
 		'--match-filters', `duration<=?${MAX_SECONDS} & !is_live`,
 		'--max-filesize', '150M',
-		'-f', 'bv*[height<=720]+ba/b[height<=720]/b', '--merge-output-format', 'mp4',
+		// "res" is the shorter side, so vertical videos come down as 720 wide.
+		'-S', 'res:720', '-f', 'bv*+ba/b', '--merge-output-format', 'mp4',
 		'--write-info-json', '--write-thumbnail',
 		'-o', join(dir, 'video.%(ext)s')
 	];
@@ -59,11 +60,14 @@ export async function readVideo(url: string) {
 		const info = JSON.parse(await readFile(join(dir, 'video.info.json'), 'utf8'));
 		const source = join(dir, video);
 
-		// Eight frames spread over the clip.
+		// Eight frames spread over the clip, plus the last moment, where the dish is usually shown.
+		// Kept at full size because one of them becomes the recipe photo.
 		const every = Math.max(1, (Number(info.duration) || 60) / 8);
-		const ffmpeg = (...args: string[]) =>
-			run('ffmpeg', ['-nostdin', '-loglevel', 'error', '-i', source, ...args], { timeout: 120_000 });
-		await ffmpeg('-vf', `fps=1/${every},scale=768:768:force_original_aspect_ratio=decrease`, '-frames:v', '8', join(dir, 'frame%d.jpg'));
+		const ffmpeg = (input: string[], ...args: string[]) =>
+			run('ffmpeg', ['-nostdin', '-loglevel', 'error', ...input, '-i', source, ...args], { timeout: 120_000 });
+		const full = 'scale=1280:1280:force_original_aspect_ratio=decrease';
+		await ffmpeg([], '-vf', `fps=1/${every},${full}`, '-frames:v', '8', '-q:v', '3', join(dir, 'frame1%d.jpg'));
+		await ffmpeg(['-sseof', '-0.5'], '-vf', full, '-frames:v', '1', '-q:v', '3', join(dir, 'frame2.jpg'));
 		const frames = await Promise.all(
 			(await readdir(dir)).filter((f) => f.startsWith('frame')).sort().map((f) => readFile(join(dir, f)))
 		);
@@ -71,13 +75,13 @@ export async function readVideo(url: string) {
 		let transcript = '';
 		const audio = join(dir, 'audio.mp3');
 		// A silent video has no audio stream, which is fine.
-		if (await ffmpeg('-vn', '-ac', '1', '-ar', '16000', '-b:a', '48k', audio).then(() => true, () => false))
+		if (await ffmpeg([], '-vn', '-ac', '1', '-ar', '16000', '-b:a', '48k', audio).then(() => true, () => false))
 			transcript = await transcribe(audio);
 
 		const thumbnail = files.find((f) => /^video\.(jpg|jpeg|png|webp)$/.test(f));
 		return {
 			frames,
-			photo: thumbnail ? await readFile(join(dir, thumbnail)) : frames.at(-1),
+			thumbnail: thumbnail ? await readFile(join(dir, thumbnail)) : undefined,
 			url: String(info.webpage_url || url),
 			title: String(info.title ?? '').slice(0, 300),
 			caption: String(info.description ?? '').slice(0, 5000),

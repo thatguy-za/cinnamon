@@ -1,12 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { Bot, GrammyError } from 'grammy';
-import { AiError, recipeFromVideo } from './ai.ts';
+import { AiError } from './ai.ts';
 import { db } from './db.ts';
-import { allCategories, saveRecipe } from './recipes.ts';
+import { importVideo } from './import.ts';
 import { users } from './schema.ts';
 import { telegramToken } from './settings.ts';
-import { readVideo, videoUrl } from './video.ts';
+import { videoUrl } from './video.ts';
 
 const CODE_MINUTES = 15;
 const MAX_WAITING = 5;
@@ -49,32 +49,6 @@ function link(code: string, telegramId: number) {
 	db().update(users).set({ telegramId: null }).where(eq(users.telegramId, telegramId)).run();
 	db().update(users).set({ telegramId }).where(eq(users.id, entry.userId)).run();
 	return true;
-}
-
-async function importVideo(url: string, userId: number) {
-	const video = await readVideo(url);
-	const categories = allCategories();
-	const draft = await recipeFromVideo(video.frames, video, categories.map((c) => c.name));
-
-	const form = new FormData();
-	for (const key of ['title', 'description', 'servings', 'notes'] as const) form.set(key, draft[key]);
-	form.set('prepMinutes', String(draft.prepMinutes || ''));
-	form.set('cookMinutes', String(draft.cookMinutes || ''));
-	form.set('sourceUrl', video.url);
-	form.set('tags', draft.tags.join(','));
-	for (const line of draft.ingredients) form.append('ingredients', line);
-	for (const line of draft.steps) form.append('steps', line);
-	const books = new Set(draft.books.map((b) => b.toLowerCase()));
-	for (const c of categories) if (books.has(c.name.toLowerCase())) form.append('category', String(c.id));
-	if (video.photo) form.set('image', new File([new Uint8Array(video.photo)], 'photo'));
-
-	let result = await saveRecipe(form, userId);
-	if (result.failure && form.has('image')) {
-		form.delete('image');
-		result = await saveRecipe(form, userId);
-	}
-	if (result.failure) throw new AiError('The recipe came back incomplete and was not saved.');
-	return { id: result.id, title: draft.title };
 }
 
 function create(token: string) {

@@ -31,25 +31,25 @@
 <svelte:head><title>Cinnamon</title></svelte:head>
 
 {#if data.user}
+	<!-- On a phone a recipe has its own back button, and the bar would cover its actions. -->
 	<nav
-		class="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-1/2 z-20 -translate-x-1/2 rounded-full border border-line bg-surface/85 p-1.5 shadow-soft backdrop-blur-xl [view-transition-name:nav] md:inset-x-0 md:top-0 md:bottom-auto md:translate-x-0 md:rounded-none md:border-x-0 md:border-t-0 md:bg-ink/85 md:p-0"
+		class="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-1/2 z-20 -translate-x-1/2 rounded-full border border-line bg-surface/85 p-1.5 shadow-soft backdrop-blur-xl [view-transition-name:nav] md:inset-x-0 md:top-0 md:bottom-auto md:translate-x-0 md:rounded-none md:border-x-0 md:border-t-0 md:bg-ink/85 md:p-0
+			{page.route.id === '/recipes/[id]' ? 'max-md:hidden' : ''}"
 	>
 		<div class="mx-auto flex max-w-5xl items-center gap-1.5 md:gap-2 md:px-6">
 			<a href="/" class="mr-auto hidden py-4 md:block"><Logo nameOnly class="h-5" /></a>
 			{#each links as link (link.href)}
-				{#snippet item(active: boolean)}
-					<a
-						href={link.href}
-						aria-label={link.label}
-						aria-current={active ? 'page' : undefined}
-						class="press flex h-11 items-center justify-center gap-2 rounded-full text-sm font-semibold md:h-10 md:px-4
-							{active ? 'bg-sage px-5 text-white' : 'w-11 bg-raised text-cream/80 md:w-auto md:bg-transparent'}"
-					>
-						<Icon name={link.icon} />
-						<span class={active ? '' : 'hidden md:inline'}>{link.label}</span>
-					</a>
-				{/snippet}
-				{@render item(page.url.pathname === link.href)}
+				{@const active = page.url.pathname === link.href}
+				<a
+					href={link.href}
+					aria-label={link.label}
+					aria-current={active ? 'page' : undefined}
+					class="press flex h-11 items-center justify-center gap-2 rounded-full text-sm font-semibold md:h-10 md:px-4
+						{active ? 'bg-sage px-5 text-white' : 'w-11 bg-raised text-cream/80 md:w-auto md:bg-transparent'}"
+				>
+					<Icon name={link.icon} />
+					<span class={active ? '' : 'hidden md:inline'}>{link.label}</span>
+				</a>
 			{/each}
 		</div>
 	</nav>
